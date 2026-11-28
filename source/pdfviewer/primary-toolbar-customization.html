@@ -1,0 +1,1098 @@
+<div class="control-section">
+    <div class="content-wrapper">
+        <div class="sample-container">
+            <div class="viewer-section">
+                <ejs-pdfviewer #pdfviewer id="pdfViewer" [documentPath]="document" [resourceUrl]="resource" [showNotificationDialog]="false"
+                    [toolbarSettings]="toolbarSettings" (toolbarClick)="toolbarClick($event)" style="height:640px; width:100%;"></ejs-pdfviewer>
+                <input type="file" id="fileUpload" accept=".pdf" style="display:none;" />
+            </div>
+            <div class="property-section">
+                <div class="property-panel-header">Select Toolbar Items</div>
+                <div class="toolbar-dropdown" [class.open]="isDropdownOpen">
+                    <button id="toolbarDropdownButton" class="toolbar-dropdown-button" type="button"
+                        [class.open]="isDropdownOpen" [attr.aria-expanded]="isDropdownOpen"
+                        (click)="toggleDropdown()">
+                        <span id="toolbarDropdownText">{{ selectedToolbarItems.length }} selected</span>
+                        <span class="toolbar-dropdown-arrow">&#9662;</span>
+                    </button>
+                    <div id="toolbarItems" class="toolbar-checkbox-list toolbar-checkbox-popup"
+                        [style.display]="isDropdownOpen ? 'flex' : 'none'">
+                        <label class="toolbar-checkbox-select-all">
+                            <input id="toolbarSelectAllChk" type="checkbox"
+                                [checked]="selectedToolbarItems.length === toolbarItemOptions.length"
+                                [indeterminate]="selectedToolbarItems.length > 0 && selectedToolbarItems.length < toolbarItemOptions.length"
+                                (change)="onSelectAllChange($event)">
+                            <span>Select All</span>
+                        </label>
+                        <label *ngFor="let option of toolbarItemOptions" class="toolbar-checkbox-item">
+                            <input type="checkbox" [value]="option.value"
+                                [checked]="selectedToolbarItems.indexOf(option.value) !== -1"
+                                (change)="onToolbarItemChange(option.value)">
+                            <span>{{ option.label }}</span>
+                        </label>
+                    </div>
+                </div>
+                <button id="customizeToolbar" class="e-btn e-primary" (click)="updatePrimaryToolbar()">
+                    Customize
+                </button>
+                <div class="add-item-section">
+                    <div class="property-panel-header">Custom Toolbar Item</div>
+                    <div class="text-customization-container">
+                        <div class="style-group">
+                            <label class="dropdown-label">Select Item Type</label>
+                            <div class="e-input-group ptc-select-wrap">
+                                <select id="customItemType" class="e-dropdown-input ptc-select-input"
+                                    [value]="itemType" (change)="onItemTypeChange($event)">
+                                    <option value="">-- Select Item Type --</option>
+                                    <option value="text">Add Text Button</option>
+                                    <option value="icon">Select Icon Button</option>
+                                </select>
+                                <span class="e-input-group-icon e-icons e-caret-down ptc-select-arrow"
+                                    aria-hidden="true"></span>
+                            </div>
+                        </div>
+                        <ng-container *ngIf="itemType === 'text'">
+                            <div id="textSection">
+                                <ng-container *ngIf="!(pendingButton && pendingButton.type === 'text')">
+                                    <button id="createTextButtonBtn" type="button"
+                                        class="e-btn e-primary ptc-create-text-btn" (click)="openTextModal()">
+                                        Create Text Button
+                                    </button>
+                                    <div class="ptc-section-hint">
+                                        Open the dialog to name your button and pick its style (font size, text/background/border colors).
+                                    </div>
+                                </ng-container>
+                                <ng-container *ngIf="pendingButton && pendingButton.type === 'text'">
+                                    <div id="textSelectedSummary" class="selected-item-summary">
+                                        <div class="style-label">Selected Button</div>
+                                        <div class="selected-item-preview">
+                                            <button id="textSelectedPreviewBtn" type="button"
+                                                class="ptc-preview-btn ptc-selected-preview-btn"
+                                                [style.fontSize.px]="pendingButton.styles?.fontSize || 14"
+                                                [style.color]="pendingButton.styles?.fontColor || '#ffffff'"
+                                                [style.backgroundColor]="pendingButton.styles?.backgroundColor || '#0d6efd'"
+                                                [style.borderColor]="pendingButton.styles?.borderColor || '#000000'">
+                                                {{ pendingButton.text }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </ng-container>
+                            </div>
+                        </ng-container>
+                        <ng-container *ngIf="itemType === 'icon'">
+                            <div id="iconSection">
+                                <ng-container *ngIf="!(pendingButton && pendingButton.type === 'icon')">
+                                    <button id="createIconButtonBtn" type="button"
+                                        class="e-btn e-primary ptc-create-text-btn" (click)="openIconModal()">
+                                        Create Icon Button
+                                    </button>
+                                    <div class="ptc-section-hint">
+                                        Open the dialog to pick an icon from the grid. The icon will appear in your toolbar.
+                                    </div>
+                                </ng-container>
+                                <ng-container *ngIf="pendingButton && pendingButton.type === 'icon'">
+                                    <div id="iconSelectedSummary" class="selected-item-summary">
+                                        <div class="style-label">Selected Icon</div>
+                                        <div class="selected-item-preview">
+                                            <button id="iconSelectedPreviewBtn" type="button"
+                                                class="e-tbar-btn e-btn ptc-selected-preview-icon-btn"
+                                                [attr.aria-label]="pendingButton.icon"
+                                                [title]="pendingButton.icon">
+                                                <span class="e-icons" [ngClass]="pendingButton.icon || ''"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </ng-container>
+                            </div>
+                        </ng-container>
+                    </div>
+                    <div class="property-subheader">API Action</div>
+                    <div class="style-group">
+                        <div class="e-input-group ptc-select-wrap">
+                            <select id="apiDropdown" class="e-dropdown-input ptc-select-input"
+                                [value]="pendingApi" (change)="onApiChange($event)">
+                                <option value="">-- Select API Action --</option>
+                                <option *ngFor="let option of apiOptions" [value]="option.value">
+                                    {{ option.label }}
+                                </option>
+                            </select>
+                            <span class="e-input-group-icon e-icons e-caret-down ptc-select-arrow"
+                                aria-hidden="true"></span>
+                        </div>
+                    </div>
+                    <div class="ptc-form-actions">
+                        <button id="clearFormButton" type="button" class="e-btn e-primary" (click)="clearForm()">
+                            Clear
+                        </button>
+                        <button id="addToolbarButton" class="e-btn e-primary" (click)="addToolbarButton()">
+                            ADD Item
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ejs-dialog #textDialog id="textButtonModal" header="Create Text Button" [visible]="showTextModal"
+    [showCloseIcon]="true" [isModal]="true" width="440px" cssClass="simple-text-dialog ptc-text-dialog"
+    (close)="closeTextModal()">
+    <ng-template #content>
+        <div class="dialog-form ptc-modal-body">
+            <div *ngIf="popupError" class="modal-error-message">
+                &#9888;&#65039; {{ popupError }}
+            </div>
+            <div class="modal-preview-section">
+                <button id="textPreviewBtn" type="button" class="ptc-preview-btn"
+                    [style.fontSize.px]="textFontSize" [style.color]="textFontColor"
+                    [style.backgroundColor]="textBgColor"
+                    [style.border]="'2px solid ' + textBorderColor"
+                    style="padding:10px 22px;font-weight:600;cursor:default;border-radius:4px;">
+                    {{ textLabel || 'Button' }}
+                </button>
+            </div>
+            <div class="ptc-row two-col">
+                <div class="style-group">
+                    <label for="buttonNameInput">Button Name <span style="color:#dc2626;">*</span></label>
+                    <ejs-textbox id="buttonNameInput" type="text"
+                        placeholder="eg: Export" [value]="textLabel"
+                        (input)="onTextLabelInput($event)" (change)="onTextLabelChange($event)"
+                        (keydown)="onTextLabelKeydown($event)"></ejs-textbox>
+                </div>
+                <div class="style-group">
+                    <label for="fontSizeInput">Font Size</label>
+                    <ejs-numerictextbox id="fontSizeInput" [value]="textFontSize"
+                        [min]="8" [max]="32" format="n0"
+                        (change)="onFontSizeChange($event)"></ejs-numerictextbox>
+                </div>
+            </div>
+            <div class="ptc-properties-header">Properties</div>
+            <div class="ptc-row three-col">
+                <div class="style-group ptc-color-cell">
+                    <label for="textColorInput">Text Color</label>
+                    <input ejs-colorpicker id="textColorInput" type="color" mode="Palette"
+                        [value]="textFontColor" (change)="onColorChange('fontColor', $event)" />
+                    <span class="ptc-color-hex">{{ textFontColor.toUpperCase() }}</span>
+                </div>
+                <div class="style-group ptc-color-cell">
+                    <label for="bgColorInput">Background Color</label>
+                    <input ejs-colorpicker id="bgColorInput" type="color" mode="Palette"
+                        [value]="textBgColor" (change)="onColorChange('bgColor', $event)" />
+                    <span class="ptc-color-hex">{{ textBgColor.toUpperCase() }}</span>
+                </div>
+                <div class="style-group ptc-color-cell">
+                    <label for="borderColorInput">Border Color</label>
+                    <input ejs-colorpicker id="borderColorInput" type="color" mode="Palette"
+                        [value]="textBorderColor" (change)="onColorChange('borderColor', $event)" />
+                    <span class="ptc-color-hex">{{ textBorderColor.toUpperCase() }}</span>
+                </div>
+            </div>
+        </div>
+    </ng-template>
+    <ng-template #footerTemplate>
+        <div class="dialog-footer">
+            <button class="e-btn" (click)="closeTextModal()">Cancel</button>
+            <button class="e-btn e-primary" (click)="createPendingTextButton()">Create</button>
+        </div>
+    </ng-template>
+</ejs-dialog>
+
+<ejs-dialog #iconDialog id="iconButtonModal" header="Create Icon Button" [visible]="showIconModal"
+    [showCloseIcon]="true" [isModal]="true" width="440px"
+    cssClass="simple-text-dialog ptc-text-dialog ptc-icon-dialog" (close)="closeIconModal()">
+    <ng-template #content>
+        <div class="dialog-form ptc-modal-body">
+            <div *ngIf="popupError" class="modal-error-message">
+                &#9888;&#65039; {{ popupError }}
+            </div>
+            <div class="modal-preview-section ptc-icon-preview">
+                <span id="iconPreviewGlyph" class="e-icons" [ngClass]="selectedIcon"></span>
+            </div>
+            <div class="ptc-icon-section-label">Select Icon</div>
+            <div class="ptc-icon-grid-wrap">
+                <div id="iconGrid" class="ptc-icon-grid">
+                    <div *ngFor="let iconClass of availableIcons"
+                        class="ptc-icon-grid-item"
+                        [class.selected]="iconClass === selectedIcon"
+                        [attr.data-icon]="iconClass"
+                        [title]="iconClass"
+                        (click)="handleIconClick(iconClass)">
+                        <span class="e-icons" [ngClass]="iconClass"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </ng-template>
+    <ng-template #footerTemplate>
+        <div class="dialog-footer">
+            <button class="e-btn" (click)="closeIconModal()">Cancel</button>
+            <button class="e-btn e-primary" (click)="createPendingIconButton()">Create</button>
+        </div>
+    </ng-template>
+</ejs-dialog>
+
+<div id='action-description'>
+    <p>This sample demonstrates how to customize the primary toolbar in the PDF Viewer by selecting a specific set of
+        visible items and creating your own custom buttons mapped to viewer APIs.</p>
+</div>
+
+<div id='description'>
+    <p>
+        This sample demonstrates how to customize the primary toolbar of the PDF Viewer by selecting which built-in items to display and by adding custom text or icon buttons that invoke viewer APIs. A property panel provides a checkbox drop-down for built-in toolbar items and a dialog-driven workflow for creating and styling custom buttons mapped to viewer actions.
+    </p>
+
+    <p><strong>Key Features</strong></p>
+    <ul>
+    <li>Select built-in primary toolbar items via a checkbox drop-down</li>
+    <li>Add custom text buttons with customizable font size, text color, background color, and border color</li>
+    <li>Add custom icon buttons by choosing from a scrollable icon grid</li>
+    <li>Lock Annotation - lock all annotations and form fields using <code>viewer.annotationSettings</code></li>
+    <li>Flatten PDF - flatten the loaded document via <code>viewer.saveAsBlob()</code> and reload it</li>
+    <li>Add Watermark - draw a tiled watermark via <code>viewer.saveAsBlob()</code> and reload the document</li>
+    </ul>
+
+    <p><strong>Documentation Links</strong></p>
+    <ul>
+        <li><a target="_blank" href="https://help.syncfusion.com/document-processing/pdf/pdf-viewer/angular/toolbar-customization/primary-toolbar">Primary Toolbar Customization</a></li>
+        <li><a target="_blank" href="https://help.syncfusion.com/document-processing/pdf/pdf-viewer/angular/annotation/overview">Annotation</a></li>
+        <li><a target="_blank" href="https://help.syncfusion.com/document-processing/pdf/pdf-viewer/angular/annotation/flatten-annotation">Flatten document</a></li>
+    </ul>
+
+    <p><strong>More Resources</strong></p>
+    <ul>
+        <li><a target="_blank" href="https://ej2.syncfusion.com/angular/documentation/api/pdfviewer/index-default">Angular PDF Viewer API Reference</a></li>
+        <li><a target="_blank" href="https://www.syncfusion.com/pdf-viewer-sdk/angular-pdf-viewer">Angular PDF Viewer Overview</a></li>
+    </ul>
+</div>
+<style>
+    .text-customization-container {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .property-subheader {
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 18px;
+        margin-bottom: 8px;
+        color: #333;
+    }
+
+    #selectedIconDisplay {
+        text-align: center;
+        margin-top: 8px;
+        font-size: 30px;
+        color: #0d6efd;
+    }
+
+    .sample-container {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+    }
+
+    .viewer-section {
+        width: 70%;
+        flex: 0 0 70%;
+        min-width: 0;
+        order: 1;
+    }
+
+    .property-section {
+        width: 22%;
+        flex: 0 0 30%;
+        order: 2;
+    }
+
+    .property-panel-header {
+        font-size: 18px;
+        font-weight: 600;
+        margin-bottom: 12px;
+    }
+
+    .toolbar-checkbox-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px;
+        border: 1px solid #d7d7d7;
+        border-radius: 8px;
+        background-color: #fff;
+    }
+
+    .toolbar-dropdown {
+        position: relative;
+        width: 100%;
+    }
+
+    .toolbar-dropdown-button {
+        width: 100%;
+        min-height: 44px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 14px;
+        font-size: 15px;
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        font-weight: 500;
+        color: #333;
+    }
+
+    .toolbar-dropdown-button:hover {
+        border-color: #0d6efd;
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.15);
+        background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+        transform: translateY(-1px);
+    }
+
+    .toolbar-dropdown-button:focus {
+        outline: none;
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+    }
+
+    .toolbar-dropdown-button.open {
+        border-color: #0d6efd;
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.2);
+    }
+
+    .toolbar-dropdown-arrow {
+        font-size: 25px;
+        color: #666;
+        transition: all 0.3s ease;
+    }
+
+    .toolbar-dropdown.open .toolbar-dropdown-arrow {
+        color: #0d6efd;
+        transform: rotate(180deg);
+    }
+
+    .toolbar-checkbox-popup {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        right: 0;
+        max-height: 320px;
+        overflow-y: auto;
+        z-index: 10;
+        display: none;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
+        background: #fff;
+        border-radius: 8px;
+        border: 1px solid #e5e5e5;
+        animation: slideDownIn 0.2s ease-out;
+    }
+
+    @keyframes slideDownIn {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .toolbar-dropdown.open .toolbar-checkbox-popup {
+        display: flex;
+    }
+
+    .toolbar-checkbox-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        cursor: pointer;
+        padding: 10px 12px;
+        border-radius: 6px;
+        transition: all 0.2s ease;
+        color: #333;
+        user-select: none;
+    }
+
+    .toolbar-checkbox-item:hover {
+        background-color: #f0f7ff;
+        color: #0d6efd;
+    }
+
+    .toolbar-checkbox-item input {
+        margin: 0;
+        cursor: pointer;
+        accent-color: #0d6efd;
+    }
+
+    #customizeToolbar {
+        margin-top: 16px;
+        margin-bottom: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        transition: all 0.3s ease;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    #customizeToolbar:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(13, 110, 253, 0.2);
+    }
+
+    #customizeToolbar:active {
+        transform: translateY(0);
+    }
+
+    #toolbarItems {
+        width: 100%;
+    }
+
+    .dropdown-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        color: #333;
+    }
+
+    .e-dropdown-input {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #c8c8c8;
+        border-radius: 4px;
+        font-size: 14px;
+        font-family: inherit;
+        background-color: #fff;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+
+    .e-dropdown-input:focus {
+        outline: none;
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+    }
+
+    /* Syncfusion-style select wrapper (normal dropdown look) */
+    .ptc-select-wrap {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .ptc-select-wrap:hover {
+        border-color: #0d6efd;
+        box-shadow: 0 4px 12px rgba(13, 110, 253, 0.12);
+        background: linear-gradient(135deg, #ffffff 0%, #f0f7ff 100%);
+    }
+
+    .ptc-select-wrap:focus-within {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1), 0 4px 12px rgba(13, 110, 253, 0.12);
+    }
+
+    .ptc-select-input {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        border: none !important;
+        box-shadow: none !important;
+        background: transparent;
+        padding: 10px 34px 10px 12px !important;
+        flex: 1;
+        font-size: 14px;
+        font-weight: 500;
+        color: #333;
+        cursor: pointer;
+    }
+
+    .ptc-select-input option {
+        padding: 10px;
+        background: #fff;
+        color: #333;
+        font-weight: 500;
+    }
+
+    .ptc-select-input:focus {
+        outline: none;
+        border: none !important;
+        box-shadow: none !important;
+    }
+
+    .ptc-select-arrow {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 12px;
+        color: #0d6efd;
+        pointer-events: none;
+        transition: all 0.3s ease;
+        font-weight: 600;
+    }
+
+    .ptc-select-wrap:hover .ptc-select-arrow {
+        color: #0d6efd;
+    }
+
+    /* Scrollable icon grid */
+    .icon-grid-scroll {
+        border: 1px solid #d7d7d7;
+        border-radius: 4px;
+        padding: 8px;
+        background-color: #fafafa;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .icon-grid-item {
+        width: 100%;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #d7d7d7;
+        background-color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 28px;
+        color: #333;
+    }
+
+    .icon-grid-item:hover {
+        background-color: #f0f8ff;
+        border-color: #0d6efd;
+        transform: scale(1.05);
+    }
+
+    .icon-grid-item.selected {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+    }
+
+    .text-placeholder-preview {
+        width: 100%;
+        min-height: 50px;
+        padding: 12px;
+        margin-bottom: 16px;
+        border: 2px solid #333;
+        background-color: #fff;
+        font-size: 16px;
+        font-family: Arial;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+
+    .style-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+
+    .style-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .color-input {
+        width: 100%;
+        height: 36px;
+        border: 1px solid #c8c8c8;
+        border-radius: 4px;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+
+    .color-input:focus {
+        outline: none;
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.25);
+    }
+
+    /* Mobile-first stacked layout */
+    .sample-container {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .viewer-section,
+    .property-section {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Selected item summary under the active section */
+    .selected-item-summary {
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: #f3f8ff;
+        border: 1px solid #0d6efd;
+    }
+
+    .selected-item-summary .style-label {
+        font-size: 13px;
+        margin-bottom: 4px;
+    }
+
+    .selected-item-name {
+        font-size: 15px;
+        font-weight: 600;
+        color: #0d6efd;
+        text-align: center;
+        margin-top: 4px;
+    }
+
+    #selectedIconDisplay {
+        text-align: center;
+        margin-top: 6px;
+        font-size: 26px;
+        color: #0d6efd;
+    }
+
+    /* Enhanced button styling */
+    .e-btn {
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        border-radius: 6px;
+    }
+
+    .e-btn:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .e-btn.e-primary {
+        background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    }
+
+    .e-btn.e-success {
+        background: linear-gradient(135deg, #198754 0%, #157347 100%);
+    }
+
+    /* Modal popup styling */
+    .ptc-modal-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ptc-modal {
+        background: #fff;
+        width: min(420px, 92vw);
+        max-height: 90vh;
+        overflow-y: auto;
+        border-radius: 8px;
+        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .ptc-modal-header {
+        padding: 14px 18px;
+        font-size: 16px;
+        font-weight: 600;
+        border-bottom: 1px solid #e0e0e0;
+        color: #333;
+    }
+
+    .ptc-modal-body {
+        padding: 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .ptc-modal-footer {
+        padding: 12px 18px;
+        border-top: 1px solid #e0e0e0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    /* Generic field validation message inside modal */
+    .ptc-field-error {
+        color: #d93025;
+        font-size: 13px;
+        margin-top: 4px;
+        display: none;
+    }
+
+    .ptc-field-error.visible {
+        display: block;
+    }
+
+    /* Responsive: side-by-side on wide screens */
+    @media screen and (min-width: 801px) {
+        .sample-container {
+            flex-direction: row;
+            align-items: flex-start;
+            gap: 24px;
+        }
+
+        .viewer-section {
+            flex: 0 0 70%;
+            max-width: 70%;
+        }
+
+        .property-section {
+            flex: 0 0 30%;
+            max-width: 23%;
+        }
+    }
+
+    @media screen and (max-width: 800px) {
+        .viewer-section {
+            order: 1;
+            width: 100%;
+        }
+
+        .property-section {
+            order: 2;
+            width: 100%;
+            padding: 0 16px;
+        }
+
+        .toolbar-dropdown {
+            width: 100%;
+        }
+
+        #customizeToolbar {
+            width: 100%;
+        }
+
+        .text-customization-container {
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        #pdfViewer {
+            height: 500px !important;
+        }
+    }
+
+    /* ----- React-style dialog / icon / properties additions ----- */
+
+    .ptc-create-text-btn {
+        width: 100%;
+        margin-top: 8px;
+    }
+
+    .ptc-section-hint {
+        font-size: 13px;
+        color: #555;
+        margin-top: 8px;
+        line-height: 1.45;
+        padding: 8px 10px;
+        background: #f7faff;
+        border-left: 3px solid #0d6efd;
+        border-radius: 4px;
+    }
+
+    .selected-item-preview {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 6px;
+        min-height: 44px;
+    }
+
+    .ptc-selected-preview-btn {
+        padding: 6px 14px;
+        font-weight: 600;
+        border-radius: 4px;
+        border-style: solid;
+        border-width: 1px;
+        cursor: default;
+    }
+
+    .ptc-selected-preview-icon-btn {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+    }
+
+    /* Select-all row above the checkbox list */
+    .toolbar-checkbox-select-all {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #0d6efd;
+        cursor: pointer;
+        padding: 10px 12px;
+        border-radius: 6px;
+        user-select: none;
+    }
+
+    .toolbar-checkbox-select-all:hover {
+        background-color: #f0f7ff;
+    }
+
+    /* Footer action row (Clear / ADD Item) */
+    .ptc-form-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        align-items: center;
+    }
+
+    .ptc-form-actions #addToolbarButton,
+    .ptc-form-actions #clearFormButton {
+        flex: 1;
+        margin-top: 0;
+        text-transform: none;
+        letter-spacing: normal;
+    }
+
+    /* Dialog body */
+    .ptc-modal-body {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 4px 2px;
+    }
+
+    .modal-error-message {
+        background: #fff4f4;
+        color: #b42318;
+        border: 1px solid #f5b3ae;
+        padding: 8px 12px;
+        border-radius: 4px;
+        font-size: 13px;
+    }
+
+    .modal-preview-section {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f6f8fb;
+        border-radius: 6px;
+        padding: 16px;
+        margin-bottom: 6px;
+    }
+
+    .ptc-preview-btn {
+        font-weight: 600;
+        cursor: default;
+        transition: all 0.15s ease;
+    }
+
+    .ptc-row {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .ptc-row.two-col .style-group {
+        flex: 1;
+    }
+
+    .ptc-row.three-col .style-group {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .ptc-properties-header {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-top: 6px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid #ececec;
+    }
+
+    .ptc-color-cell {
+        align-items: stretch;
+    }
+
+    .ptc-color-cell .color-input {
+        height: 36px;
+        padding: 2px;
+    }
+
+    .ptc-color-cell .e-colorpicker-wrapper {
+        width: 80px;
+        min-width: 80px;
+        height: 36px;
+    }
+
+    .ptc-color-cell .e-colorpicker-wrapper .e-split-btn-wrapper {
+        width: 100%;
+    }
+
+    .ptc-color-hex {
+        font-size: 12px;
+        color: #555;
+        margin-top: 4px;
+        font-family: 'Courier New', Courier, monospace;
+        text-align: left;
+    }
+
+    /* Dialog styling */
+    .e-dialog.simple-text-dialog .e-dlg-header {
+        font-size: 16px;
+        font-weight: 600;
+        color: #222;
+        padding: 14px 18px;
+    }
+
+    .e-dialog.simple-text-dialog .e-dlg-content {
+        padding: 14px 18px;
+    }
+
+    .e-dialog.simple-text-dialog .e-dlg-footer-content {
+        padding: 12px 18px;
+    }
+
+    .dialog-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        width: 100%;
+    }
+
+    /* Icon grid (inside icon dialog) */
+    .ptc-icon-preview {
+        margin-bottom: 4px;
+    }
+
+    .ptc-icon-preview .e-icons {
+        font-size: 44px;
+        color: #0d6efd;
+    }
+
+    .ptc-icon-section-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-top: 6px;
+        margin-bottom: 6px;
+    }
+
+    .ptc-icon-grid-wrap {
+        border: 1px solid #d7d7d7;
+        border-radius: 4px;
+        padding: 8px;
+        background-color: #fafafa;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+
+    .ptc-icon-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .ptc-icon-grid-item {
+        width: 100%;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #d7d7d7;
+        background-color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 28px;
+        color: #333;
+    }
+
+    .ptc-icon-grid-item:hover {
+        background-color: #f0f8ff;
+        border-color: #0d6efd;
+        transform: scale(1.05);
+    }
+
+    .ptc-icon-grid-item.selected {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+    }
+
+    /* Inline icon grid preview (kept for the iconSection if shown outside dialog) */
+    .icon-grid-scroll {
+        border: 1px solid #d7d7d7;
+        border-radius: 4px;
+        padding: 8px;
+        background-color: #fafafa;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .icon-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+    }
+
+    .icon-grid-item {
+        width: 100%;
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid #d7d7d7;
+        background-color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 28px;
+        color: #333;
+    }
+
+    .icon-grid-item:hover {
+        background-color: #f0f8ff;
+        border-color: #0d6efd;
+        transform: scale(1.05);
+    }
+
+    .icon-grid-item.selected {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+    }
+
+    .ptc-form-actions .e-btn.e-primary {
+        background: linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%);
+    }
+
+    .ptc-form-actions .e-btn.e-primary:hover {
+        background: var(--color-sf-primary-bg-color-hover);
+    }
+</style>
