@@ -1,0 +1,395 @@
+<div class="control-section text-comparison" [class.mobile-uploaders-open]="showUploadersOnMobile">
+    <button id="mobileUploadBtn" class="e-btn e-css text-comparison-mobile-upload-btn" type="button" (click)="onMobileUploadClick()">
+        <span class="e-btn-icon e-icons e-upload e-upload-1"></span>Upload files
+    </button>
+    <div class="text-comparison-uploaders-section">
+        <div class="text-comparison-mobile-upload-header">
+            <button id="mobileCloseBtn" class="e-btn e-lib e-icon-btn text-comparison-mobile-close-btn" type="button"
+                aria-label="Close file uploaders" (click)="onMobileCloseClick()">
+                <span class="e-icons e-close"></span>
+            </button>
+            <span>Upload files</span>
+        </div>
+        <div class="text-comparison-uploader" id="originalDropArea">
+            <div class="text-comparison-uploader-top-row">
+                <button id="originalFileButton" class="e-btn e-css text-comparison-file-button"
+                    type="button" (click)="onOriginalFileButtonClick()">Choose file</button>
+                <span class="text-comparison-uploader-title">Original Document</span>
+            </div>
+            <div class="text-comparison-uploader-file-row">
+                <span class="text-comparison-uploader-filename" id="originalFileName">{{ originalFileName }}</span>
+                <ejs-uploader #originalUploader id="originalFileUploader" [dropArea]="'#originalDropArea'" [multiple]="false" [allowedExtensions]="'.pdf'" (selected)="onFileChange($event, true)" class="text-comparison-file-input"> </ejs-uploader>
+                <button id="originalRemoveBtn" class="e-btn e-lib e-icon-btn text-comparison-remove-btn" type="button" aria-label="Remove original PDF" title="Remove file" [style.display]="showOriginalRemoveBtn ? 'inline-flex' : 'none'" (click)="removeFile(true)">
+                    <span class="e-icons e-trash"></span>
+                </button>
+            </div>
+        </div>
+        <div class="text-comparison-uploader" id="modifiedDropArea">
+            <div class="text-comparison-uploader-top-row">
+                <button id="modifiedFileButton" class="e-btn e-css text-comparison-file-button"
+                    type="button" (click)="onModifiedFileButtonClick()">Choose file</button>
+                <span class="text-comparison-uploader-title">Modified Document</span>
+            </div>
+            <div class="text-comparison-uploader-file-row">
+                <span class="text-comparison-uploader-filename" id="modifiedFileName">{{ modifiedFileName }}</span>
+                <ejs-uploader #modifiedUploader id="modifiedFileUploader" [dropArea]="'#modifiedDropArea'" [multiple]="false" [allowedExtensions]="'.pdf'" (selected)="onFileChange($event, false)" class="text-comparison-file-input"> </ejs-uploader>
+                <button id="modifiedRemoveBtn" class="e-btn e-lib e-icon-btn text-comparison-remove-btn" type="button" aria-label="Remove modified PDF" title="Remove file" [style.display]="showModifiedRemoveBtn ? 'inline-flex' : 'none'" (click)="removeFile(false)">
+                    <span class="e-icons e-trash"></span>
+                </button>
+            </div>
+        </div>
+        <div class="text-comparison-compare-btn-container">
+            <button id="compareBtn" class="e-btn e-primary text-comparison-compare-btn" type="button"
+                [disabled]="!canCompare" (click)="handleCompare()">Compare</button>
+        </div>
+    </div>
+    <div id="container">
+        <ejs-pdfcomparer #pdfComparer id="comparer-container" [originalDocumentPath]="originalDocumentPath" [modifiedDocumentPath]="modifiedDocumentPath" [resourceUrl]="resourceUrl" [comparisonOptions]="comparisonOptions" [enableDifferencePanel]="true" [enableSyncScrolling]="true" style="height:640px; width:100%; position:relative; display:block;"> </ejs-pdfcomparer>
+    </div>
+</div>
+<div id="action-description">
+    <p>This sample showcases the <strong>Semantic Text Comparison</strong> feature of the PDF Viewer component, enabling
+        users to compare two PDF documents and identify textual differences. The PdfComparer provides an intuitive
+        interface with synchronized viewers and a differences panel for efficient document comparison.</p>
+</div>
+<div id="description">
+    <p>
+        This sample demonstrates the pdf comparison, which enables side-by-side semantic text comparison of two PDF documents. Differences are categorized as added, deleted, or replaced, and are highlighted directly in the synchronized viewers with a consolidated differences panel for efficient navigation.
+    </p>
+    <p><strong>Key Features</strong></p>
+    <ul>
+        <li>Side-by-side comparison of original and modified PDF documents</li>
+        <li>Synchronized viewers for simultaneous navigation, zoom, and scroll of both documents</li>
+        <li>Differences panel listing all detected differences categorized as added, deleted, or replaced</li>
+        <li>Intelligent, color-coded highlighting of textual differences within the documents</li>
+    </ul>
+    <p><strong>Documentation Links</strong></p>
+    <ul>
+        <li><a target="_blank" href="https://help.syncfusion.com/document-processing/pdf/pdf-viewer/angular/getting-started">Getting Started</a></li>
+    </ul>
+    <p><strong>More Resources</strong></p>
+    <ul>
+        <li><a target="_blank" href="https://ej2.syncfusion.com/angular/documentation/api/pdfviewer/index-default">Angular PDF Viewer API Reference</a></li>
+        <li><a target="_blank" href="https://www.syncfusion.com/pdf-viewer-sdk/angular-pdf-viewer">Angular PDF Viewer Overview</a></li>
+    </ul>
+</div>
+<style>
+    .text-comparison .text-comparison-file-input {
+        display: none;
+    }
+
+    .text-comparison #mobileCloseBtn,
+    .text-comparison .text-comparison-mobile-close-btn {
+        border: none !important;
+    }
+
+    .text-comparison-mobile-upload-btn,
+    .text-comparison-mobile-upload-header {
+        display: none !important;
+    }
+
+    .text-comparison .text-comparison-file-row .e-upload,
+    .text-comparison .e-upload:not(.text-comparison-mobile-upload-btn):not(.e-btn-icon),
+    .text-comparison .e-file-select-wrap,
+    .text-comparison .e-drop-text {
+        display: none !important;
+    }
+
+    .text-comparison .text-comparison-uploaders-section {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 1.5%;
+        padding: 8px 4px 16px;
+        flex-wrap: wrap;
+    }
+
+    .text-comparison .text-comparison-uploader {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 39%;
+        min-height: 85px;
+        height: 90px;
+        padding: 12px 16px;
+        border: 1px dashed #c3c3cc;
+        border-radius: 6px;
+        box-sizing: border-box;
+    }
+
+    .e-bigger .text-comparison .text-comparison-uploader {
+        padding: 16px 20px;
+        height: 105px;
+    }
+
+    .text-comparison .text-comparison-uploader-top-row {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .text-comparison .text-comparison-file-button {
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        height: 32px;
+        padding: 6px 8px;
+    }
+
+    .e-bigger .text-comparison .text-comparison-file-button {
+        border-radius: 8px !important;
+        font-size: 16px !important;
+        height: 40px !important;
+        padding: 8px 12px !important;
+        line-height: 1em !important;
+    }
+
+    .text-comparison .text-comparison-uploader-title {
+        font-size: 14px;
+        font-weight: 400;
+    }
+
+    .e-bigger .text-comparison .text-comparison-uploader-title {
+        font-size: 16px !important;
+    }
+
+    .text-comparison .text-comparison-uploader-file-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-width: 0;
+    }
+
+    .text-comparison .text-comparison-uploader-filename {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 400;
+        font-size: 12px;
+    }
+
+    .e-bigger .text-comparison .text-comparison-uploader-filename {
+        font-size: 14px !important;
+    }
+
+    .text-comparison .text-comparison-remove-btn {
+        flex: 0 0 auto;
+        padding: 2px !important;
+        border: none;
+        background: transparent;
+        cursor: pointer;
+        line-height: 1;
+        font-size: 14px;
+        box-shadow: none;
+    }
+
+    .e-bigger .text-comparison .text-comparison-remove-btn {
+        font-size: 16px !important;
+    }
+
+    .text-comparison .text-comparison-remove-btn:hover {
+        background: none;
+    }
+
+    .text-comparison .text-comparison-remove-btn .e-trash {
+        color: var(--color-sf-content-text-color);
+        transition: color 0.2s ease;
+    }
+
+    #container {
+        width: 100%;
+    }
+
+    #comparer-container {
+        overflow: hidden;
+        display: flex;
+    }
+
+    .text-comparison .text-comparison-compare-btn-container {
+        width: 18%;
+    }
+
+    .text-comparison .text-comparison-compare-btn {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        padding: 6px 38.5px;
+        gap: 10px;
+        min-width: 143px;
+        height: 32px;
+        width: 100%;
+        border-radius: 6px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        font-style: normal;
+        font-weight: 600;
+        font-size: 14px;
+        line-height: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .e-bigger .text-comparison .text-comparison-compare-btn {
+        padding: 8px 25px;
+        height: 40px;
+        border-radius: 8px;
+        font-size: 16px;
+    }
+
+    @media (max-width: 1023px) {
+        .control-section.text-comparison {
+            min-height: 0;
+        }
+
+        .text-comparison-mobile-upload-btn {
+            display: flex !important;
+            width: fit-content;
+            min-height: 32px;
+            height: 40px;
+            justify-content: center !important;
+            align-items: center !important;
+            margin: 8px 8px 18px 8px;
+            padding: 8px 13.5px !important;
+            border-radius: 8px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            box-sizing: border-box;
+        }
+
+        .text-comparison-mobile-upload-btn .e-btn-icon {
+            border: none;
+            line-height: 1.2 !important;
+            font-size: 16px !important;
+            margin-right: 10px;
+        }
+
+        .text-comparison.mobile-uploaders-open .text-comparison-mobile-upload-btn {
+            display: none !important;
+        }
+
+        .text-comparison .text-comparison-uploaders-section {
+            display: none;
+            flex-direction: column;
+            align-items: stretch;
+            width: 100%;
+            padding: 0;
+        }
+
+        .text-comparison.mobile-uploaders-open .text-comparison-uploaders-section {
+            display: flex;
+            min-height: 600px;
+            gap: 16px;
+            border: 1px solid #c3c3cc;
+            box-sizing: border-box;
+        }
+
+        .text-comparison-mobile-upload-header {
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            min-height: 52px;
+            height: 56px;
+            padding: 0 10px;
+            border-bottom: 1px solid #c3c3cc;
+            box-sizing: border-box;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .text-comparison.mobile-uploaders-open .text-comparison-mobile-upload-header {
+            display: flex !important;
+        }
+
+        .text-comparison-mobile-close-btn {
+            min-width: 28px;
+            width: 40px;
+            min-height: 28px !important;
+            padding: 0 !important;
+            height: 40px;
+            font-weight: 400;
+            font-size: 18px !important;
+            box-shadow: none;
+            background: none;
+        }
+
+        .text-comparison-mobile-close-btn .e-close {
+            color: var(--color-sf-content-text-color);
+        }
+
+        .text-comparison .text-comparison-uploader {
+            width: 100%;
+            max-width: none;
+            min-height: 0;
+            height: auto !important;
+            margin: 0;
+            padding: 0 !important;
+            gap: 4px;
+            border: 0;
+        }
+
+        .text-comparison .text-comparison-uploader-top-row {
+            position: relative;
+            display: block;
+            height: 22px;
+        }
+
+        .text-comparison .text-comparison-uploader-title {
+            display: block;
+            font-size: 16px;
+            font-weight: 500;
+            line-height: 22px;
+            margin-left: 8px;
+        }
+
+        .text-comparison .text-comparison-file-button {
+            position: absolute;
+            z-index: 1;
+            top: 30px;
+            left: 0;
+            width: 84%;
+            height: 40px;
+            padding: 4px 8px;
+            margin: 7% 8% 0 8%;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .text-comparison .text-comparison-uploader-file-row {
+            min-height: 94px;
+            height: 104px;
+            padding: 48px 20px 0;
+            margin: 5% 2.5% 8%;
+            border: 1px dashed #d1d5db;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        .text-comparison .text-comparison-uploader-filename {
+            font-size: 14px !important;
+        }
+
+        .text-comparison .text-comparison-compare-btn-container {
+            margin-top: auto;
+            border-top: 1px solid #c3c3cc;
+            width: 100%;
+            height: 72px;
+        }
+
+        .text-comparison .text-comparison-compare-btn {
+            width: 95%;
+            height: 40px;
+            margin: 5% 2.5% 0;
+            min-width: 0;
+            flex: 0 0 37px;
+            font-size: 16px;
+        }
+
+        .text-comparison.mobile-uploaders-open #comparer-container {
+            display: none !important;
+        }
+    }
+</style>
